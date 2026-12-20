@@ -1,0 +1,276 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================
+    // Authentication
+    // ========================================
+
+    function isOwner() {
+      return request.auth != null &&
+        request.auth.uid == "demo-owner-uid";
+    }
+
+    function isPico() {
+      return request.auth != null &&
+        request.auth.uid == "demo-pico-uid";
+    }
+
+    match /pico01/devices {
+
+      allow read: if isOwner() || isPico();
+
+      // ========================================
+      // App Settings
+      // ========================================
+
+      allow update: if isOwner() &&
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'autoWatering',
+            'soilThreshold',
+            'wateringDuration',
+            'notificationEnabled',
+            'autoLighting',
+            'targetLight',
+            'lampLux'
+          ]);
+
+      // ========================================
+      // Manual Pump Request
+      // ========================================
+
+      allow update: if isOwner() &&
+
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'manualPumpRequestId',
+            'manualPumpDuration',
+            'manualPumpRequestedAt'
+          ]) &&
+
+        request.resource.data.manualPumpRequestId is string &&
+
+        request.resource.data.manualPumpRequestId.size() > 0 &&
+
+        request.resource.data.manualPumpRequestId.size() <= 128 &&
+
+        request.resource.data.manualPumpRequestId != 'idle' &&
+
+        request.resource.data.manualPumpRequestId !=
+          resource.data.manualPumpRequestId &&
+
+        resource.data.manualPumpRequestId ==
+          resource.data.manualPumpHandledId &&
+
+        resource.data.pumpStatus == false &&
+
+        request.resource.data.manualPumpDuration is int &&
+
+        request.resource.data.manualPumpDuration >= 1 &&
+
+        request.resource.data.manualPumpDuration <= 10 &&
+
+        request.resource.data.manualPumpRequestedAt is timestamp &&
+
+        request.resource.data.manualPumpRequestedAt == request.time;
+
+
+      // ========================================
+      // Pico WH Sensor Data
+      // ========================================
+
+      allow update: if isPico() &&
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'temperature',
+            'humidity',
+            'soilMoisture',
+            'light',
+            'online',
+            'lastUpdated',
+            'lightStatus',
+            'dailyLight',
+            'lightProgress',
+            'requiredLightHours',
+            'recommendedTimer',
+            'lightDate',
+            'temperatureIsReal',
+            'humidityIsReal',
+            'soilMoistureIsReal',
+            'lightIsReal',
+            'dailyLightIsReal'
+          ]);
+
+
+      // ========================================
+      // Pico Pump Status OFF
+      // ========================================
+
+      allow update: if isPico() &&
+
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'pumpStatus'
+          ]) &&
+
+        request.resource.data.pumpStatus == false;
+
+
+      // ========================================
+      // Pico Atomic START Claim
+      // ========================================
+
+      allow update: if isPico() &&
+
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'manualPumpHandledId',
+            'pumpStatus'
+          ]) &&
+
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasAll([
+            'manualPumpHandledId',
+            'pumpStatus'
+          ]) &&
+
+        resource.data.pumpStatus == false &&
+
+        resource.data.manualPumpRequestId is string &&
+
+        resource.data.manualPumpRequestId != 'idle' &&
+
+        resource.data.manualPumpRequestId !=
+          resource.data.manualPumpHandledId &&
+
+        request.resource.data.manualPumpHandledId ==
+          resource.data.manualPumpRequestId &&
+
+        request.resource.data.pumpStatus == true &&
+
+        resource.data.manualPumpDuration is int &&
+
+        resource.data.manualPumpDuration >= 1 &&
+
+        resource.data.manualPumpDuration <= 10 &&
+
+        resource.data.manualPumpRequestedAt is timestamp &&
+
+        resource.data.manualPumpRequestedAt <= request.time &&
+
+        request.time <
+          resource.data.manualPumpRequestedAt +
+          duration.value(60, 's') &&
+
+        (
+          resource.data.manualStopTargetId !=
+            resource.data.manualPumpRequestId ||
+
+          resource.data.manualStopRequestId ==
+            resource.data.manualStopHandledId
+        );
+
+
+      // ========================================
+      // Pico Manual Pump Acknowledgement
+      // Expired or Cancelled START
+      // ========================================
+
+      allow update: if isPico() &&
+
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'manualPumpHandledId'
+          ]) &&
+
+        resource.data.pumpStatus == false &&
+
+        resource.data.manualPumpRequestId != 'idle' &&
+
+        resource.data.manualPumpRequestId !=
+          resource.data.manualPumpHandledId &&
+
+        request.resource.data.manualPumpHandledId is string &&
+
+        request.resource.data.manualPumpHandledId ==
+          resource.data.manualPumpRequestId;
+
+
+      // ========================================
+      // Manual STOP Request
+      // ========================================
+
+      allow update: if isOwner() &&
+
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'manualStopRequestId',
+            'manualStopTargetId',
+            'manualStopRequestedAt'
+          ]) &&
+
+        request.resource.data.manualStopRequestId is string &&
+
+        request.resource.data.manualStopRequestId.size() > 0 &&
+
+        request.resource.data.manualStopRequestId.size() <= 128 &&
+
+        request.resource.data.manualStopRequestId != 'idle' &&
+
+        request.resource.data.manualStopRequestId !=
+          resource.data.manualStopRequestId &&
+
+        request.resource.data.manualStopTargetId is string &&
+
+        request.resource.data.manualStopTargetId != 'idle' &&
+
+        request.resource.data.manualStopTargetId ==
+          resource.data.manualPumpRequestId &&
+
+        request.resource.data.manualStopRequestedAt is timestamp &&
+
+        request.resource.data.manualStopRequestedAt == request.time;
+
+
+      // ========================================
+      // Pico STOP Acknowledgement
+      // ========================================
+
+      allow update: if isPico() &&
+
+        request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'manualStopHandledId'
+          ]) &&
+
+        request.resource.data.manualStopHandledId is string &&
+
+        request.resource.data.manualStopHandledId ==
+          resource.data.manualStopRequestId;
+
+
+      // ========================================
+      // Sensor History / Graph Data
+      // ========================================
+
+      match /sensorHistory/{recordId} {
+        allow read: if isOwner();
+        allow create: if isPico();
+      }
+
+
+      // ========================================
+      // Event History
+      // ========================================
+
+      match /eventHistory/{recordId} {
+        allow read: if isOwner();
+        allow create: if isPico();
+      }
+
+    }
+  }
+}

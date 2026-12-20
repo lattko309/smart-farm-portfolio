@@ -1,0 +1,86 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Smart Farm security
+.env
+.env.*
+!.env.example
+**/secrets.py
+**/config.py
+**/serviceAccount*.json
+**/service-account*.json
+**/key.properties
+*.jks
+*.keystore
+*.pem
+*.key
+
+# Local backups
+lib_backup_*/
+backup/
+backups/
+
+# Firebase local cache
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+
+# Local experimental scripts
+market_test.py
+# Raspberry Pi Pico private configuration
+/firmware/pico/config.py
+/firmware/pico/secrets.py
+/firmware/pico/__pycache__/
+# Firebase Emulator and Security Rules Tests
+/rules-tests/node_modules/
+*-debug.log
+*-debug.log.*
+/.firebase/
+# Temporary backup files
+*.bak
+*.backup
+*.backup_*
+*_backup.py

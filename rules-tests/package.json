@@ -1,0 +1,20 @@
+{
+    "name":  "rules-tests",
+    "version":  "1.0.0",
+    "description":  "",
+    "main":  "index.js",
+    "scripts":  {
+                    "test":  "cd .. \u0026\u0026 node --test --test-concurrency=1 rules-tests/firestore.test.cjs rules-tests/commit-precondition.test.cjs",
+                    "test:legacy-patch":  "cd .. \u0026\u0026 node --test rules-tests/precondition.test.cjs"
+                },
+    "keywords":  [
+
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "type":  "commonjs",
+    "devDependencies":  {
+                            "@firebase/rules-unit-testing":  "^6.0.0",
+                            "firebase":  "^13.5.1"
+                        }
+}
